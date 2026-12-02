@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nourish Admin</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #f5f7f5; color: #1f2937; }
+    header { background: #2f6f4f; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 18px; margin: 0; }
+    main { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+    .card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 20px; }
+    h2 { font-size: 16px; margin: 0 0 14px; }
+    label { display: block; font-size: 13px; margin-bottom: 4px; color: #4b5563; }
+    input, select { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; margin-bottom: 12px; }
+    button { padding: 8px 14px; border: 0; border-radius: 6px; background: #2f6f4f; color: #fff; font-size: 14px; cursor: pointer; }
+    button.secondary { background: #e5e7eb; color: #1f2937; }
+    button.danger { background: #b91c1c; }
+    button:disabled { opacity: .5; cursor: default; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+    th { color: #6b7280; font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; background: #e5e7eb; }
+    .badge.pending { background: #fef3c7; }
+    .badge.confirmed { background: #d1fae5; }
+    .badge.cancelled { background: #fee2e2; }
+    .row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .msg { font-size: 13px; margin-top: 8px; color: #b91c1c; }
+    .msg.ok { color: #047857; }
+    .toolbar { display: flex; gap: 12px; align-items: end; margin-bottom: 14px; flex-wrap: wrap; }
+    .toolbar > div { min-width: 160px; }
+    .tabs button { margin-right: 6px; }
+    .tabs button.active { background: #1f2937; }
+    .hidden { display: none !important; }
+    .login-box { max-width: 360px; margin: 80px auto; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Nourish Admin</h1>
+    <button id="logoutBtn" class="secondary hidden">Log out</button>
+  </header>
+
+  <!-- Login -->
+  <main id="loginView" class="login-box">
+    <div class="card">
+      <h2>Admin log in</h2>
+      <form id="loginForm">
+        <label for="email">Email</label>
+        <input id="email" type="email" required autocomplete="username" />
+        <label for="password">Password</label>
+        <input id="password" type="password" required autocomplete="current-password" />
+        <button type="submit">Log in</button>
+        <div id="loginMsg" class="msg"></div>
+      </form>
+    </div>
+  </main>
+
+  <!-- Dashboard -->
+  <main id="dashView" class="hidden">
+    <div class="tabs" style="margin-bottom:16px">
+      <button id="tabAppts" class="active">Appointments</button>
+      <button id="tabDocs">Documents</button>
+    </div>
+
+    <!-- Appointments -->
+    <section id="apptsSection">
+      <div class="card">
+        <div class="toolbar">
+          <div>
+            <label for="statusFilter">Status</label>
+            <select id="statusFilter">
+              <option value="">All</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </div>
+          <div>
+            <label for="dateFilter">Date</label>
+            <input id="dateFilter" type="date" />
+          </div>
+          <div>
+            <button id="refreshAppts" class="secondary">Refresh</button>
+          </div>
+          <div id="apptsMeta" style="font-size:13px;color:#6b7280;margin-left:auto"></div>
+        </div>
+        <div style="overflow-x:auto">
+          <table>
+            <thead>
+              <tr>
+                <th>Date & time</th><th>Client</th><th>Contact</th><th>Type</th><th>Notes</th><th>Status</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="apptsBody"></tbody>
+          </table>
+        </div>
+        <div id="apptsMsg" class="msg"></div>
+      </div>
+    </section>
+
+    <!-- Documents -->
+    <section id="docsSection" class="hidden">
+      <div class="card">
+        <h2>Upload a PDF</h2>
+        <form id="uploadForm">
+          <label for="docTitle">Title (shown to users)</label>
+          <input id="docTitle" type="text" maxlength="150" required />
+          <label for="docFile">PDF file (max 10 MB)</label>
+          <input id="docFile" type="file" accept="application/pdf" required />
+          <button type="submit" id="uploadBtn">Upload</button>
+          <div id="uploadMsg" class="msg"></div>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Uploaded documents</h2>
+        <table>
+          <thead><tr><th>Title</th><th>File</th><th>Size</th><th>Uploaded</th><th>Actions</th></tr></thead>
+          <tbody id="docsBody"></tbody>
+        </table>
+        <div id="docsMsg" class="msg"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="admin.js"></script>
+</body>
+</html>
