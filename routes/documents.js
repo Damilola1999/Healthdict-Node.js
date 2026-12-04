@@ -1,14 +1,14 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const Document = require("../models/document");
-const { requirePatient } = require("../middleware/auth");
+const { requireSignedIn } = require("../middleware/auth");
 
 const router = express.Router();
 
-// Everything in this file needs a logged-in patient
-router.use(requirePatient);
+// Everything in this file needs a signed-in patient or admin
+router.use(requireSignedIn);
 
-// GET /api/documents  (patients only)
+// GET /api/documents  (patients and admins)
 router.get("/", async (_req, res, next) => {
   try {
     const documents = await Document.find()
@@ -21,7 +21,7 @@ router.get("/", async (_req, res, next) => {
   }
 });
 
-// GET /api/documents/:id/download  (patients only)
+// GET /api/documents/:id/download  (patients and admins)
 router.get("/:id/download", async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
