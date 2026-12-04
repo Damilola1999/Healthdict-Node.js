@@ -9,6 +9,7 @@ const paymentRoutes = require("./routes/payment");
 const adminRoutes = require("./routes/admin");
 const documentRoutes = require("./routes/documents");
 const patientRoutes = require("./routes/patients");
+const contactRoutes = require("./routes/contact");
 
 const app = express();
 
@@ -56,6 +57,7 @@ app.get("/health", (_req, res) => res.json({ ok: true }));
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/patients", patientRoutes);
+app.use("/api/contact", contactRoutes);
 app.use("/api/documents", documentRoutes);
 app.use("/api", paymentRoutes);
 

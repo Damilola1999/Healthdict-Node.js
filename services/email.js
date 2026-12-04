@@ -61,4 +61,27 @@ async function sendAppointmentEmails(a) {
   }
 }
 
-module.exports = { sendAppointmentEmails };
+// Alerts the admin when someone uses the contact form
+async function sendContactEmail(m) {
+  if (!resend || !process.env.NOTIFY_EMAIL) return;
+
+  try {
+    await resend.emails.send({
+      from: FROM,
+      to: process.env.NOTIFY_EMAIL,
+      replyTo: m.email,
+      subject: `New contact message: ${m.subject || m.name}`,
+      html: `
+        <h2>New contact message</h2>
+        <p><b>Name:</b> ${esc(m.name)}</p>
+        <p><b>Email:</b> ${esc(m.email)}</p>
+        <p><b>Phone:</b> ${esc(m.phone) || "—"}</p>
+        <p><b>Subject:</b> ${esc(m.subject) || "—"}</p>
+        <p>${esc(m.message).replace(/\n/g, "<br>")}</p>`,
+    });
+  } catch (err) {
+    console.error("Contact email error:", err.message);
+  }
+}
+
+module.exports = { sendAppointmentEmails, sendContactEmail };

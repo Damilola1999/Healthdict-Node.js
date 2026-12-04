@@ -7,6 +7,7 @@ const rateLimit = require("express-rate-limit");
 const Admin = require("../models/admin");
 const Appointment = require("../models/appointment");
 const Document = require("../models/document");
+const ContactMessage = require("../models/contactMessage");
 const { requireAdmin } = require("../middleware/auth");
 const { TIMES } = require("../config/constants");
 
@@ -113,6 +114,51 @@ router.delete("/appointments/:id", async (req, res, next) => {
     if (!removed) return res.status(404).json({ message: "Appointment not found." });
     res.json({ message: "Appointment deleted." });
   } catch (err) {
+    next(err);
+  }
+});
+
+/* ---------- Contact messages ---------- */
+
+// GET /api/admin/messages?unread=true
+router.get("/messages", async (req, res, next) => {
+  try {
+    const filter = req.query.unread === "true" ? { read: false } : {};
+    const [messages, unread] = await Promise.all([
+      ContactMessage.find(filter).sort({ createdAt: -1 }).lean(),
+      ContactMessage.countDocuments({ read: false }),
+    ]);
+    res.json({ messages, unread });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/admin/messages/:id  { read: true | false }
+router.patch("/messages/:id", async (req, res, next) => {
+  try {
+    const read = req.body?.read === true;
+    const updated = await ContactMessage.findByIdAndUpdate(
+      req.params.id,
+      { read },
+      { new: true }
+    ).lean();
+    if (!updated) return res.status(404).json({ message: "Message not found." });
+    res.json({ message: updated });
+  } catch (err) {
+    if (err.name === "CastError") return res.status(404).json({ message: "Message not found." });
+    next(err);
+  }
+});
+
+// DELETE /api/admin/messages/:id
+router.delete("/messages/:id", async (req, res, next) => {
+  try {
+    const removed = await ContactMessage.findByIdAndDelete(req.params.id).select("_id");
+    if (!removed) return res.status(404).json({ message: "Message not found." });
+    res.json({ message: "Message deleted." });
+  } catch (err) {
+    if (err.name === "CastError") return res.status(404).json({ message: "Message not found." });
     next(err);
   }
 });

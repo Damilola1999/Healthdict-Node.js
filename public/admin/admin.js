@@ -47,10 +47,12 @@ function showDashboard() {
   $("logoutBtn").classList.remove("hidden");
   loadAppointments();
   loadDocuments();
+  loadMessages();
   clearInterval(refreshTimer);
   refreshTimer = setInterval(() => {
     loadAppointments(true);
     loadDocuments(true);
+    loadMessages(true);
   }, REFRESH_MS);
 }
 
@@ -80,13 +82,16 @@ $("logoutBtn").addEventListener("click", () => logout());
 
 /* ---------- Tabs ---------- */
 function showTab(tab) {
-  const appts = tab === "appts";
-  $("apptsSection").classList.toggle("hidden", !appts);
-  $("docsSection").classList.toggle("hidden", appts);
-  $("tabAppts").classList.toggle("active", appts);
-  $("tabDocs").classList.toggle("active", !appts);
+  const sections = { appts: "apptsSection", msgs: "msgsSection", docs: "docsSection" };
+  const tabs = { appts: "tabAppts", msgs: "tabMsgs", docs: "tabDocs" };
+  for (const key of Object.keys(sections)) {
+    $(sections[key]).classList.toggle("hidden", key !== tab);
+    $(tabs[key]).classList.toggle("active", key === tab);
+  }
+  if (tab === "msgs") loadMessages();
 }
 $("tabAppts").addEventListener("click", () => showTab("appts"));
+$("tabMsgs").addEventListener("click", () => showTab("msgs"));
 $("tabDocs").addEventListener("click", () => showTab("docs"));
 
 /* ---------- Appointments ---------- */
@@ -143,6 +148,9 @@ async function deleteAppointment(id) {
 $("statusFilter").addEventListener("change", () => loadAppointments());
 $("dateFilter").addEventListener("change", () => loadAppointments());
 $("refreshAppts").addEventListener("click", () => loadAppointments());
+
+$("msgFilter").addEventListener("change", () => loadMessages());
+$("refreshMsgs").addEventListener("click", () => loadMessages());
 
 /* ---------- Documents ---------- */
 async function loadDocuments(silent = false) {
@@ -210,7 +218,61 @@ document.addEventListener("click", (e) => {
   if (action === "cancel") setStatus(id, "cancelled");
   if (action === "delete-appt") deleteAppointment(id);
   if (action === "delete-doc") deleteDocument(id);
+  if (action === "toggle-read") setRead(id, btn.dataset.read === "true");
+  if (action === "delete-msg") deleteMessage(id);
 });
+
+/* ---------- Contact messages ---------- */
+async function loadMessages(silent = false) {
+  try {
+    const query = $("msgFilter").value === "unread" ? "?unread=true" : "";
+    const { messages, unread } = await api(`/admin/messages${query}`);
+
+    $("tabMsgs").textContent = unread ? `Messages (${unread} new)` : "Messages";
+    $("msgsMeta").textContent = `${messages.length} message(s)`;
+
+    $("msgsList").innerHTML = messages.length
+      ? messages.map((m) => `
+        <div class="msg-item ${m.read ? "" : "unread"}">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div>
+              <b>${esc(m.subject) || "(no subject)"}</b>
+              ${m.read ? "" : '<span class="badge pending">new</span>'}
+              <div style="font-size:13px;color:#6b7280">
+                ${esc(m.name)} · ${esc(m.email)}${m.phone ? " · " + esc(m.phone) : ""} · ${new Date(m.createdAt).toLocaleString("en-GB")}
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="secondary" data-action="toggle-read" data-id="${m._id}" data-read="${!m.read}">${m.read ? "Mark unread" : "Mark read"}</button>
+              <button class="danger" data-action="delete-msg" data-id="${m._id}">Delete</button>
+            </div>
+          </div>
+          <p style="white-space:pre-wrap;margin:10px 0 0">${esc(m.message)}</p>
+        </div>`).join("")
+      : `<p>No messages yet.</p>`;
+  } catch (err) {
+    if (!silent) $("msgsMsg").textContent = err.message;
+  }
+}
+
+async function setRead(id, read) {
+  try {
+    await api(`/admin/messages/${id}`, { method: "PATCH", body: JSON.stringify({ read }) });
+    loadMessages();
+  } catch (err) {
+    $("msgsMsg").textContent = err.message;
+  }
+}
+
+async function deleteMessage(id) {
+  if (!confirm("Delete this message? This cannot be undone.")) return;
+  try {
+    await api(`/admin/messages/${id}`, { method: "DELETE" });
+    loadMessages();
+  } catch (err) {
+    $("msgsMsg").textContent = err.message;
+  }
+}
 
 /* ---------- Start ---------- */
 if (sessionStorage.getItem(TOKEN_KEY)) {
