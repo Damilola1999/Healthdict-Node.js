@@ -47,7 +47,6 @@ app.use(
 );
 
 /* ---------- Pages ---------- */
-app.use("/admin", express.static(path.join(__dirname, "public", "admin")));
 app.use("/documents", express.static(path.join(__dirname, "public", "documents")));
 
 /* ---------- API routes ---------- */
